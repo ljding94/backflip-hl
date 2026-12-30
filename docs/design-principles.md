@@ -1,20 +1,20 @@
-# Design Principles — `walker-hl`
+# Design Principles — `backflip-hl`
 
 Status: Accepted (2026-12-29)
 
-1. **Honest holdout over cherry-picked replays:**
-   When evaluating or showcasing an evolved policy, prefer **10 hidden holdout seeds** (never inspected during policy editing) over train replays because Heuristic Learning easily overfits fixed seeds, unless we are strictly debugging environment plumbing.
-   - *Check:* Every reported score lists unseen holdout mean/std alongside train score, and the final demo video renders an unseen holdout seed.
+1. **Honest blind holdout over cherry-picked clips:**
+   When evaluating or showcasing an evolved backflip policy, prefer **100 hidden holdout seeds (`1000–1099`)** (never inspected during policy editing) over train replays because Heuristic Learning easily overfits fixed initial states, unless we are strictly debugging environment plumbing.
+   - *Check:* Every reported metric lists unseen holdout success rate & flip count alongside train (`0–9`), and the final demo video renders pre-committed blind seed `1000`.
    - *Counterexample:* Single-seed debugging during initial MuJoCo/renderer bring-up.
 
-2. **Structured diagnostics over raw scalar reward:**
-   When feeding evaluation results back into the HL loop, prefer **compact failure diagnostics** (survival steps, forward distance, fall reason/torso height & angle at failure, per-seed spread) over scalar reward alone because scalar reward causes blind guessing, unless summarizing a full multi-round run.
-   - *Check:* Each round logs `trials.jsonl` and a concise diagnostic summary before the next policy edit.
+2. **Airborne physics verification over hackable reward proxies:**
+   When judging whether a backflip succeeded, prefer **strict MuJoCo contact & kinematic checks** (unmodified `Hopper-v5` physics with `terminate_when_unhealthy=False`, zero torso/thigh/leg floor contact, airborne inversion past `-π`, full `-2π` backward rotation, and clean upright foot landing) over loose angle thresholds because floor-rolling can easily game angle alone.
+   - *Check:* Each round logs `trials.jsonl` with exact flip count, peak height, minimum angle, contact violations, landing angle, and failure cause.
 
-3. **Simple, readable, screenshot-worthy code over bloated patches:**
-   When choosing between a slightly higher score via spaghetti patches and a clean, compact pure-Python policy, prefer **compact, readable code (<60 lines for the final policy)** because the core deliverable is an understandable, zero-NN program worth sharing on X and GitHub, unless an intermediate exploratory round needs extra scaffolding before compression.
-   - *Check:* Final `policy.py` is self-contained, readable without external weights, and compressed after working locomotion is achieved.
+3. **Zero-import `<400`-byte flex + readable companion over bloated scripts:**
+   Deliver **both** a jaw-dropping **zero-import `<400`-byte pure-Python lambda** (`policy_golf.py`, inspired by Jiayi Weng's 365-byte pen-spinning policy) **and** a clean, human-readable `<45 LOC` companion (`policy.py`) — zero neural networks, zero external weights, zero env peeking.
+   - *Check:* `wc -c policy_golf.py < 400`, zero `import` statements in `policy_golf.py`, and both policies pass the same 100-seed blind audit.
 
 4. **Lean 3-deliverable scope over academic ablations:**
-   When adding scripts or features, prefer only what directly serves the **3 deliverables** (short readable policy, 1 crisp MP4 evolution demo, 1 reproducible CPU-only GitHub repo) over extra multi-regime ablations or heavy dashboards, unless the owner explicitly asks for a v2 extension.
-   - *Check:* Everything in the repo supports running, reproducing, or rendering the 3 deliverables cleanly on Mac mini CPU.
+   Keep the repo strictly focused on the **3 deliverables** (the `<400`-byte lambda + readable policy, 1 crisp 3-stage evolution MP4 + inline GitHub preview GIF, and 1 reproducible CPU-only GitHub repo `ljding94/backflip-hl`).
+   - *Check:* Everything in the repo runs cleanly in 1 command (`sh reproduce.sh`) on Apple Silicon CPU with zero secrets/PII.
