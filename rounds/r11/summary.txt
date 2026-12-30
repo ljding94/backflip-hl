@@ -1,3 +1,0 @@
-train 4289.01 ± 14.44, 1000.0 steps, 26.33 m, {'timeout': 5}
-holdout_v1 4300.59 ± 16.88, 1000.0 steps, 26.43 m, {'timeout': 10}
-holdout_v2 4310.59 ± 34.88, 1000.0 steps, 26.51 m, {'timeout': 10}

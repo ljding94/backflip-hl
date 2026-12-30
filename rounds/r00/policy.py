@@ -1,7 +1,6 @@
-import numpy as np
-
-rng = np.random.default_rng(42)
+from random import Random
 
 
 def policy(obs, step):
-    return rng.uniform(-1, 1, 6)
+    rng = Random(step)
+    return [rng.uniform(-1, 1) for _ in range(3)]

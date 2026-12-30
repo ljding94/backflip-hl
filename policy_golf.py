@@ -1,0 +1,1 @@
+policy=lambda o,t:[(ord(c)-65)/20 for c in 'K-UDU9UU3UM?UU-D-2------/-->-N-4U--U--U3-FU-NBU?UUU>UUUEQU-1U-ELLULBA'[i:i+3]]if(k:=(t+230)//320)and(i:=(t+230)%320//5*3)<69 else[.2,.2,max(-1,min(1,-(o[1]+k*6.2831853)-o[5]/4))]
