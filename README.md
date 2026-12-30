@@ -10,7 +10,7 @@ policy=lambda o,t:[(ord(c)-65)/20 for c in 'K-UDU9UU3UM?UU-D-2------/-->-N-4U--U
 
 [Watch in 1080p](artifacts/backflip_hl_demo.mp4) · [Episode log](trials.jsonl) · [Evolution notes](docs/research/hl-evolution-log.md)
 
-The right panel runs the lambda directly on seed **1000**, chosen before evaluation. The counter waits for the landing hold. The middle panel shows why rotation alone earns no credit.
+The right 3D stage runs the lambda directly on seed **1000**, chosen before evaluation, driving a visual-only 3D robot model with the exact `Hopper-v5` kinematics. The counter waits for the landing hold. The lower-left panel shows why low rotation alone earns no credit.
 
 ## Eight-second audit
 

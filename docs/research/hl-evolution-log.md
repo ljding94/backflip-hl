@@ -26,6 +26,6 @@ Two consecutive local runs of `sh reproduce.sh` produced matching SHA-256 digest
 
 ```
 5266653d9c22c8aae09c1c3ac371470c185f20faad421d529dfa9aaa0e4441ce  trials.jsonl
-abab9fd9d603092d0139b2a2d92802c523228588eea8fffa4b9307db75777910  artifacts/backflip_hl_demo.mp4
-63d0d865efee1d3ad208e5924e3fd9f37cd0432c89224e593d8119c440ad77c0  artifacts/backflip_hl_preview.gif
+1886f36c3c7c2e61c85b5ac459e757175066220fc2a4961d0650111167cf1cd2  artifacts/backflip_hl_demo.mp4
+0df79b1373ff0015ae1039e741224fff7fc5ebe071d1f513a9325c08cb72162e  artifacts/backflip_hl_preview.gif
 ```
