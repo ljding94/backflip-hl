@@ -10,7 +10,7 @@ import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from eval_policy import episode
+from eval_backflip import episode, POLICIES
 
 INK = "#101929"
 WHITE = "#f4f6ff"
@@ -41,71 +41,62 @@ def label(draw, x, y, text, size, color=WHITE):
     draw.text((x, y), text, font=load_font(size), fill=color, anchor="mm")
 
 
-def replay(env, number):
-    path = Path(f"rounds/r{number:02}/policy.py")
+def replay(env, name):
     poses = []
     model = env.unwrapped.model
     view = mujoco.MjData(model)
 
-    def capture(data, step):
+    def capture(data, clean):
         view.qpos[:] = data.qpos
         mujoco.mj_forward(model, view)
         ends = view.geom_xmat[:, (2, 8)] * model.geom_size[:, 1:2]
         centers = view.geom_xpos[:, (0, 2)]
-        poses.append((data.qpos[0], centers - ends, centers + ends))
+        poses.append((centers-ends, centers+ends, clean))
 
-    row = episode(env, runpy.run_path(str(path))["policy"], 3000, capture)
-    loc = sum(bool(line.split("#")[0].strip()) for line in path.read_text().splitlines())
-    return poses, row, loc
+    row = episode(env, runpy.run_path(POLICIES[name])["policy"], 1000, capture)
+    return poses, row["crash_step"]
 
 
 def scene(pose, radii, accent):
-    x, start, end = pose
-    x -= 0.24  # Leave space for the trailing foot during a forward fall.
-    panel = Image.new("RGB", (1240, 1200), "#19263a")
+    a, b, _ = pose
+    panel = Image.new("RGB", (1200, 1220), "#19263b")
     draw = ImageDraw.Draw(panel)
-    floor = 1080
-    scale = 630
-    for i in range(-4, 5):
-        col = round(620 + (int(x * 2) / 2 + i / 2 - x) * scale)
-        draw.line((col, 0, col, floor), "#24334a", 2)
-        draw.line((col, floor, col, floor + 32), "#748599", 5)
-    draw.line((0, floor, 1240, floor), "#748599", 5)
-    for i in (5, 6, 7, 2, 3, 4, 1):
-        color = "#899fc1" if i >= 5 else WHITE if i == 1 else accent
-        radius = round(scale * radii[i])
-        points = [(round(620 + (a-x)*scale), round(floor-b*scale))
-                  for a, b in (start[i], end[i])]
-        draw.line(points, color, 2 * radius)
-        for px, py in points:
-            draw.ellipse((px-radius, py-radius, px+radius, py+radius), color)
-        if i != 1:
-            draw.circle(points[0], 10, INK)
-    return panel.resize((620, 600), Image.Resampling.LANCZOS)
+    edges = np.r_[a[1:, 0], b[1:, 0]]
+    origin = 600 - 310 * (min(edges)+max(edges))
+    draw.rectangle((0, 1100, 1200, 1220), fill="#24334a")
+    for x in range(round(origin)%155, 1200, 155):
+        draw.line((x, 1100, x, 1135), "#60728d", 5)
+    draw.line((0, 1100, 1200, 1100), "#8fa4ba", 6)
+    for i in (4, 3, 2, 1):
+        points = [(round(origin+620*x), round(1100-620*z)) for x,z in (a[i], b[i])]
+        for extra, color in [(5, INK), (0, WHITE if i in (2,3) else accent)]:
+            radius = round(radii[i]*620)+extra
+            draw.line(points, color, 2*radius)
+            for point in points:
+                draw.circle(point, radius, color)
+        if i in (2,3):
+            for point in points:
+                draw.circle(point, 10, INK)
+    return panel.resize((600, 610), Image.Resampling.LANCZOS)
 
 
 def main():
-    stages = [(0, "Random", "#ff8873"), (4, "Early wobble", "#ffca68"),
-              (12, "Pure Python", MINT)]
+    stages = [("r00", "Round 0 · Random", "#ff907a"),
+              ("r01", "Round 1 · Low flip", "#ffc96b"),
+              ("golf", "Final · 223B Pure Python", MINT)]
     base = Image.new("RGB", (1920, 1080), INK)
     draw = ImageDraw.Draw(base)
-    label(draw, 960, 68, "WALKER 2D    /    HEURISTIC LEARNING", 56)
+    label(draw, 960, 72, "BACKFLIP    /    HOPPER-v5", 68)
     clips = []
-    with gym.make("Walker2d-v5") as env:
+    with gym.make("Hopper-v5", terminate_when_unhealthy=False) as env:
         radii = env.unwrapped.model.geom_size[:, 0].copy()
-        for index, (number, title, color) in enumerate(stages):
-            poses, row, loc = replay(env, number)
-            clips.append(poses)
-            cx = 328 + index * 632
-            label(draw, cx, 171, f"Round {number}  ·  {title}", 45, color)
-            duration = row["steps"] * env.unwrapped.dt
-            rate = min(1, duration / 2)
-            label(draw, cx, 927, f"{duration:.2f} s   ·   {rate:.2f}× playback", 30, "#adbed6")
-            label(draw, cx, 864, f"Score {row['return']:,.1f}  ·  {loc} LOC", 43)
-    label(draw, 960, 1010, "UNSEEN SEED 3000     /     CPU ONLY     /     ZERO NEURAL NETS", 39, MINT)
-    path = Path("artifacts/walker_hl_demo.mp4")
+        for i, (name, title, accent) in enumerate(stages):
+            clips.append(replay(env, name))
+            label(draw, 330+i*630, 176, title, 43, accent)
+    label(draw, 960, 1014, "BLIND SEED 1000     /     STOCK PHYSICS     /     ZERO NEURAL NETS", 35)
+    path = Path("artifacts/backflip_hl_demo.mp4")
     path.parent.mkdir(exist_ok=True)
-    preview = path.with_name("walker_hl_preview.gif")
+    preview = path.with_name("backflip_hl_preview.gif")
     filters = ("scale=960:540:flags=lanczos,split[a][b];"
                "[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none")
     with subprocess.Popen([
@@ -114,18 +105,21 @@ def main():
         "-filter_complex", filters, "-loop", "0", str(preview),
     ], stdin=subprocess.PIPE) as gif, imageio.get_writer(path, fps=FPS, codec="libx264", quality=9,
                             macro_block_size=1, ffmpeg_params=["-threads", "4"]) as writer:
-        for frame in range(9 * FPS):
-            for index, poses in enumerate(clips):
-                # Slow short falls to at least two seconds, then hold the last pose.
-                length = max(2, (len(poses)-1) * .008)
-                if frame <= np.ceil(length * FPS):
-                    pos = round(min(1, frame / (FPS * length)) * (len(poses)-1))
-                    base.paste(scene(poses[pos], radii, stages[index][2]), (18+632*index, 220))
+        for frame in range(8 * FPS):
+            step = round(frame * 125 / FPS)
+            for i, (poses, crash) in enumerate(clips):
+                name, _, color = stages[i]
+                cx = 330+i*630
+                base.paste(scene(poses[step], radii, color), (cx-300, 230))
+                draw.rounded_rectangle((cx-300, 858, cx+300, 944), 24, "#19263b")
+                status = "Crash" if crash and step >= crash else "Live"
+                size = Path(POLICIES[name]).stat().st_size
+                label(draw, cx, 901, f"{status}   ·   Flips {poses[step][2]}   ·   {size} B", 37, color)
             writer.append_data(np.asarray(base))
             if frame % 2 == 0:
                 gif.stdin.write(base.tobytes())
-    if gif.returncode:
-        raise RuntimeError("FFmpeg failed to encode the preview")
+    if gif.returncode or preview.stat().st_size >= 2500000:
+        raise RuntimeError("Check preview encoding or size")
 
 
 if __name__ == "__main__":
