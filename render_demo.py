@@ -1,9 +1,11 @@
 """CPU-only side view of MuJoCo capsules, drawn directly from simulated poses."""
 import runpy
+import subprocess
 from pathlib import Path
 
 import gymnasium as gym
 import imageio.v2 as imageio
+from imageio_ffmpeg import get_ffmpeg_exe
 import mujoco
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -52,7 +54,7 @@ def replay(env, number):
         centers = view.geom_xpos[:, (0, 2)]
         poses.append((data.qpos[0], centers - ends, centers + ends))
 
-    row = episode(env, runpy.run_path(str(path))["policy"], 1000, capture)
+    row = episode(env, runpy.run_path(str(path))["policy"], 3000, capture)
     loc = sum(bool(line.split("#")[0].strip()) for line in path.read_text().splitlines())
     return poses, row, loc
 
@@ -84,7 +86,7 @@ def scene(pose, radii, accent):
 
 def main():
     stages = [(0, "Random", "#ff8873"), (4, "Early wobble", "#ffca68"),
-              (9, "Pure Python", MINT)]
+              (12, "Pure Python", MINT)]
     base = Image.new("RGB", (1920, 1080), INK)
     draw = ImageDraw.Draw(base)
     label(draw, 960, 68, "WALKER 2D    /    HEURISTIC LEARNING", 56)
@@ -100,10 +102,17 @@ def main():
             rate = min(1, duration / 2)
             label(draw, cx, 927, f"{duration:.2f} s   ·   {rate:.2f}× playback", 30, "#adbed6")
             label(draw, cx, 864, f"Score {row['return']:,.1f}  ·  {loc} LOC", 43)
-    label(draw, 960, 1010, "UNSEEN SEED 1000     /     CPU ONLY     /     ZERO NEURAL NETS", 39, MINT)
+    label(draw, 960, 1010, "UNSEEN SEED 3000     /     CPU ONLY     /     ZERO NEURAL NETS", 39, MINT)
     path = Path("artifacts/walker_hl_demo.mp4")
     path.parent.mkdir(exist_ok=True)
-    with imageio.get_writer(path, fps=FPS, codec="libx264", quality=9,
+    preview = path.with_name("walker_hl_preview.gif")
+    filters = ("scale=960:540:flags=lanczos,split[a][b];"
+               "[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none")
+    with subprocess.Popen([
+        get_ffmpeg_exe(), "-loglevel", "error", "-y", "-f", "rawvideo",
+        "-pix_fmt", "rgb24", "-s", "1920x1080", "-r", "15", "-i", "-",
+        "-filter_complex", filters, "-loop", "0", str(preview),
+    ], stdin=subprocess.PIPE) as gif, imageio.get_writer(path, fps=FPS, codec="libx264", quality=9,
                             macro_block_size=1, ffmpeg_params=["-threads", "4"]) as writer:
         for frame in range(9 * FPS):
             for index, poses in enumerate(clips):
@@ -113,6 +122,10 @@ def main():
                     pos = round(min(1, frame / (FPS * length)) * (len(poses)-1))
                     base.paste(scene(poses[pos], radii, stages[index][2]), (18+632*index, 220))
             writer.append_data(np.asarray(base))
+            if frame % 2 == 0:
+                gif.stdin.write(base.tobytes())
+    if gif.returncode:
+        raise RuntimeError("FFmpeg failed to encode the preview")
 
 
 if __name__ == "__main__":

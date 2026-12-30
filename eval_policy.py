@@ -39,7 +39,8 @@ def evaluate(env, folder, report):
                            for line in source.read_text().splitlines()))
     splits = {"train": range(5)}
     if report:
-        splits["holdout"] = range(1000, 1010)
+        splits["holdout_v1"] = range(1000, 1010)
+        splits["holdout_v2"] = range(3000, 3010)
     summary = []
     for split, seeds in splits.items():
         rows = [episode(env, runpy.run_path(str(source))["policy"], s) for s in seeds]
@@ -53,6 +54,9 @@ def evaluate(env, folder, report):
             for row in rows:
                 print(json.dumps(dict(round=folder.name, split=split, **row)), file=log)
     print(folder, metrics["loc"], *summary)
+    # Preserve the original v1 reports. The full sweep lives in trials.jsonl.
+    if folder.name in {f"r{i:02}" for i in range(10)}:
+        return
     (folder / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
     (folder / "summary.txt").write_text("\n".join(summary) + "\n")
 
