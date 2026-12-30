@@ -20,7 +20,7 @@ For the frozen experiment, run these commands once all edits are complete.
 .venv/bin/python render_demo.py
 ```
 
-The evaluator replaces each selected snapshot’s metrics and summary. It appends one JSON object per episode to trials.jsonl, so repeated runs repeat rows. Use metrics.json for the latest run. A timeout means 1,000 steps. Height takes precedence when both health checks fail. The random baseline restarts the same RNG stream (42) on each environment reset.
+The evaluator replaces each selected snapshot’s metrics and summary. Full `--report` sweeps rewrite trials.jsonl; single-round runs append one JSON object per episode. Use metrics.json for the latest run. A timeout means 1,000 steps. Height takes precedence when both health checks fail. The random baseline restarts the same RNG stream (42) on each environment reset.
 
 ## Results by snapshot
 

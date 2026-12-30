@@ -16,9 +16,27 @@ MINT = "#51e4bc"
 FPS = 30
 
 
+FONT_CANDIDATES = (
+    "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    "DejaVuSans-Bold.ttf",
+    "LiberationSans-Bold.ttf",
+    "arialbd.ttf",
+)
+
+
+def load_font(size):
+    for path in FONT_CANDIDATES:
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
 def label(draw, x, y, text, size, color=WHITE):
-    font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", size)
-    draw.text((x, y), text, font=font, fill=color, anchor="mm")
+    draw.text((x, y), text, font=load_font(size), fill=color, anchor="mm")
 
 
 def replay(env, number):

@@ -10,7 +10,7 @@ With [uv](https://docs.astral.sh/uv/) installed, run from the repository root
 sh reproduce.sh
 ```
 
-This creates or reuses Python 3.12 in `.venv`, installs pinned packages, checks that the final snapshot matches `policy.py`, evaluates all snapshots and renders the MP4. Pillow draws the simulated capsules headlessly using macOS Arial Bold. No display or OpenGL context is needed.
+This creates or reuses Python 3.12 in `.venv`, installs pinned packages, checks that the final snapshot matches `policy.py`, evaluates all snapshots and renders the MP4. Pillow draws the simulated capsules headlessly using macOS Arial Bold (with cross-platform bold sans and default font fallbacks). No display or OpenGL context is needed.
 
 ## Results
 

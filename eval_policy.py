@@ -62,6 +62,8 @@ if __name__ == "__main__":
     parser.add_argument("folders", nargs="*", type=Path)
     parser.add_argument("--report", action="store_true")
     args = parser.parse_args()
+    if args.report and not args.folders:
+        Path("trials.jsonl").write_text("")
     with gym.make("Walker2d-v5") as env:
         for folder in args.folders or sorted(Path("rounds").glob("r*")):
             evaluate(env, folder, args.report)
